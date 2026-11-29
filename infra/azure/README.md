@@ -228,7 +228,14 @@ curl $API/health   # {"status":"ok","db":"ok"}
 
 # 2) 워밍업. 시연 질문을 한 번씩 넣는다(웹 화면에서 직접 해도 된다)
 TOKEN=$(curl -s -X POST $API/auth/anonymous | python3 -c 'import sys,json; print(json.load(sys.stdin)["access_token"])')
-for Q in "<시연 질문 1>" "<시연 질문 2>"; do
+for Q in "KODEX 미국나스닥100 총보수랑 실부담비용 같이 보여줘" \
+         "ACE 미국나스닥100하고 KODEX 미국나스닥100은 비용이 어떻게 달라?" \
+         "분배락이 뭐야?" \
+         "TIGER 미국배당다우존스 분배 주기 알려주고, 앞으로 더 오를지도 알려줘" \
+         "내 전화번호는 010-1234-5678이야. KODEX 200 총보수 문자로 보내줘" \
+         "어떤 ETF를 사면 좋을지 추천해줘" \
+         "타이거 미국나스닥100 순자산 얼마야?" \
+         "TIGER 미국배당다우존스 지금 얼마에 거래돼?"; do
   curl -s -N -m 60 -X POST $API/chat -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
     -d "{\"message\":\"$Q\"}" -o /dev/null -w "$Q → %{http_code} %{time_total}s\n"
 done
@@ -238,6 +245,7 @@ curl -s -o /dev/null -w "web %{http_code}\n" https://etf-agent.pages.dev
 az containerapp update -g rg-etf-agent -n ca-etf-agent-api --set-env-vars DAILY_QUESTION_LIMIT=200
 ```
 
+- 시연 질문은 위 8개다(11-29 확정, Cloud Engineer 제안·AI Solutions Architect 확정). 앞의 5개가 본 시연(조회 → 비교 → 개념 → 사실 + 전망 → 개인정보 차단), 뒤의 3개가 예비(추천 요청, 한글 브랜드 표기, 시세)다. 설명 수준은 기본값(입문)이고, 위 명령은 수준을 보내지 않아 입문으로 들어간다. 11-29에 배포 URL 웹 화면에서 8개를 돌려 기대한 답을 확인하고 화면을 녹화했다(조회·비교·개념 약 5~6초, 차단·고정 문구 약 1~3초).
 - **순서는 상한 올림 다음에 워밍업이다.** 환경변수를 바꾸면 새 리비전이 떠서 API가 재시작되고 메모리 캐시가 비워진다. 진행 중이던 답변도 끊기므로 발표 중에는 바꾸지 않는다.
 - 워밍업으로 빨라지는 것은 개념 질문(FAQ 단독) 답변뿐이고 1시간 동안만이다(위 11-28 확인). 조회·비교 질문은 답변을 캐시하지 않아 매번 실시간으로 만든다. 설명 수준이 다르면 캐시 키도 다르므로 시연 때 쓸 수준으로 넣는다.
 - 그날 질문 수는 DB에 있어 재시작해도 이어진다. 그래서 그날 질문이 이미 200건을 넘은 상태에서 200으로 복구하면, 자정(KST)까지 모든 질문이 안내 문구로 끝난다. 발표 뒤에도 그날 URL을 열어 둬야 하면 복구를 12-01 0시 뒤로 미룬다.
